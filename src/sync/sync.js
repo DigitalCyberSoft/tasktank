@@ -165,12 +165,14 @@ export async function pushPeerInfo(syncId, encKey, deviceId, info, relays = NOST
 }
 
 export async function pushFullTank(syncId, encKey, tank, relays = NOSTR_RELAYS) {
+  const fishes = tank.fishes || [];
   await pushTankMeta(syncId, encKey, {
     name: tank.name,
     speedIdx: tank.speedIdx,
     ownerId: tank.ownerId,
+    fishOrder: fishes.map(f => f.id),
   }, relays);
-  for (const fish of (tank.fishes || [])) {
+  for (const fish of fishes) {
     await pushFish(syncId, encKey, fish.id, fish, relays);
   }
 }

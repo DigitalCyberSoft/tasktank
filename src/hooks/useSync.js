@@ -118,9 +118,15 @@ export default function useSync(tanks, setTanks, initP) {
       isRemoteRef.current = true;
       try {
         if (msg.type === "meta") {
-          setTanks(prev => prev.map(t =>
-            t.id === msg.tankId ? { ...t, name: msg.data.name || t.name, speedIdx: msg.data.speedIdx ?? t.speedIdx } : t
-          ));
+          setTanks(prev => prev.map(t => {
+            if (t.id !== msg.tankId) return t;
+            const updated = { ...t, name: msg.data.name || t.name, speedIdx: msg.data.speedIdx ?? t.speedIdx };
+            if (msg.data.fishOrder && updated.fishes?.length) {
+              const orderMap = new Map(msg.data.fishOrder.map((id, i) => [id, i]));
+              updated.fishes = [...updated.fishes].sort((a, b) => (orderMap.get(a.id) ?? 9999) - (orderMap.get(b.id) ?? 9999));
+            }
+            return updated;
+          }));
         } else if (msg.type === "fish.upsert") {
           setTanks(prev => prev.map(t => {
             if (t.id !== msg.tankId) return t;
@@ -293,15 +299,16 @@ export default function useSync(tanks, setTanks, initP) {
       try {
         if (event.type === "meta") {
           setTanks((prev) =>
-            prev.map((t) =>
-              t.id === tankId
-                ? {
-                    ...t,
-                    name: event.data.name || t.name,
-                    speedIdx: event.data.speedIdx ?? t.speedIdx,
-                  }
-                : t
-            )
+            prev.map((t) => {
+              if (t.id !== tankId) return t;
+              const updated = { ...t, name: event.data.name || t.name, speedIdx: event.data.speedIdx ?? t.speedIdx };
+              // Reorder fishes if fishOrder is present
+              if (event.data.fishOrder && updated.fishes?.length) {
+                const orderMap = new Map(event.data.fishOrder.map((id, i) => [id, i]));
+                updated.fishes = [...updated.fishes].sort((a, b) => (orderMap.get(a.id) ?? 9999) - (orderMap.get(b.id) ?? 9999));
+              }
+              return updated;
+            })
           );
         } else if (event.type === "fish.upsert") {
           setTanks((prev) =>
@@ -420,14 +427,17 @@ export default function useSync(tanks, setTanks, initP) {
       // Collect changes
       const changes = [];
 
-      // Check metadata changes
-      if (tank.name !== prevTank.name || tank.speedIdx !== prevTank.speedIdx) {
-        changes.push({ type: "meta", data: { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId } });
-      }
-
       // Check fish changes
       const prevFishMap = new Map((prevTank.fishes || []).map((f) => [f.id, f]));
       const currFishMap = new Map((tank.fishes || []).map((f) => [f.id, f]));
+      const currFishOrder = (tank.fishes || []).map(f => f.id);
+      const prevFishOrder = (prevTank.fishes || []).map(f => f.id);
+      const orderChanged = currFishOrder.length !== prevFishOrder.length || currFishOrder.some((id, i) => id !== prevFishOrder[i]);
+
+      // Check metadata changes (include fishOrder when order changes)
+      if (tank.name !== prevTank.name || tank.speedIdx !== prevTank.speedIdx || orderChanged) {
+        changes.push({ type: "meta", data: { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId, fishOrder: currFishOrder } });
+      }
 
       for (const [fid, fish] of currFishMap) {
         const pf = prevFishMap.get(fid);
@@ -661,8 +671,8 @@ export default function useSync(tanks, setTanks, initP) {
     const total = fishes.length;
     let pushed = 0;
 
-    // Push metadata
-    await pushTankMeta(syncId, encKey, { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId }, relays);
+    // Push metadata (with fish order)
+    await pushTankMeta(syncId, encKey, { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId, fishOrder: fishes.map(f => f.id) }, relays);
 
     // Push each fish
     for (let i = 0; i < fishes.length; i++) {
@@ -681,7 +691,7 @@ export default function useSync(tanks, setTanks, initP) {
       const tankPeers = (tank.peers || []).filter(p => p.deviceId !== DEVICE_ID);
       for (const peer of tankPeers) {
         if (pm.isConnected(peer.deviceId)) {
-          pm.sendMessage(peer.deviceId, tank.id, { type: "meta", data: { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId } });
+          pm.sendMessage(peer.deviceId, tank.id, { type: "meta", data: { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId, fishOrder: fishes.map(f => f.id) } });
           for (const fish of fishes) {
             const syncData = (fish.attachments?.some(a => a.hasLocalBlob))
               ? { ...fish, attachments: fish.attachments.map(a => a.hasLocalBlob ? { ...a, hasLocalBlob: false } : a) }

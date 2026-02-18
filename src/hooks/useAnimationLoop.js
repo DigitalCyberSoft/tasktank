@@ -137,7 +137,7 @@ export default function useAnimationLoop(tanks, caught, showGrid, showSingle, ef
           el.style.opacity=dOp;el.style.zIndex=isComp?0:~~(zProx*100+((1-depthFrac)*10));
           el.style.filter=desat+(zBlur>0.3?`blur(${zBlur.toFixed(1)}px) drop-shadow(0 0 ${glR2}px ${gc}30)`:`drop-shadow(0 0 ${glR2.toFixed(1)}px ${gc}${p.glow>0.1?"66":"30"})`);
           if(bd){const flip=p.dx>=0?1:-1;const bob=Math.sin(p.wb*1.2)*1.3;bd.style.transform=`scaleX(${flip}) scale(${dScale.toFixed(3)}) rotate(${bob.toFixed(1)}deg)`;}
-          if(lb){const lo=clamp(0.35+zProx*0.5,0.3,0.85);lb.style.opacity=lo;lb.style.transform=`scale(${clamp(0.6+zProx*0.5,0.6,1.1).toFixed(2)})`;}
+          if(lb){const lo=clamp(0.35+zProx*0.5,0.3,0.85);lb.style.opacity=lo;lb.style.transform=`scale(${clamp(0.6+zProx*0.5,0.6,1.1).toFixed(2)})`;lb.style.maxWidth=`${~~(80+zProx*120)}px`;}
         });
       });
       raf.current=requestAnimationFrame(tick);

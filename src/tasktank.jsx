@@ -277,7 +277,7 @@ export default function TaskTankApp(){
   const dueLabel=d=>{if(!d)return null;const diff=daysBetween(td,d);if(diff<0)return{text:`${-diff}d overdue`,color:"#FF4757"};if(diff===0)return{text:"Due today",color:"#FFD93D"};if(diff===1)return{text:"Tomorrow",color:"#4D96FF"};return{text:`${diff}d left`,color:"#6BCB77"};};
   const cardN=tanks.length+(tanks.length<MAX_TANKS?1:0);
   const grid=effectiveZoom>=2?getZoomGrid(effectiveZoom,cardN):getGrid(cardN);
-  const truncLen=showSingle?22:(effectiveZoom>=4?14:16);
+  const truncLen=showSingle?40:(effectiveZoom>=4?22:26);
 
   // File attachment action
   const addFileAttachment=useCallback(async(file)=>{

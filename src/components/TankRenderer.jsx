@@ -28,7 +28,7 @@ export default function TankRenderer({ tank, caught, showSingle, effectiveZoom, 
             textAlign:"center",fontSize:showSingle?10:10,lineHeight:1.2,
             color:fc?"rgba(46,213,115,.5)":(dl?.color||(imp.color?imp.color+"dd":"var(--fish-text)")),
             marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",
-            maxWidth:showSingle?120:110,textShadow:"0 1px 5px rgba(0,0,0,.95)",pointerEvents:"none",
+            maxWidth:showSingle?200:160,textShadow:"0 1px 5px rgba(0,0,0,.95)",pointerEvents:"none",
             letterSpacing:.3,background:"rgba(0,0,0,.4)",padding:"2px 6px",borderRadius:4,transformOrigin:"center top",
             textDecoration:fc?"line-through":"none"}}>
             {fish.task.length>truncLen?fish.task.slice(0,truncLen-2)+"\u2026":fish.task}
