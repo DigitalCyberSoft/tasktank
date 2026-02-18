@@ -12,7 +12,7 @@ const IMP_SECTIONS=[
   {key:"completed",label:"\u2713 COMPLETED",color:"#2ED573"},
 ];
 
-function BoardCard({fish,tankId,catchFish,toggleFishComplete}){
+function BoardCard({fish,tankId,catchFish,toggleFishComplete,isReadonly}){
   const isComp=!!fish.completed;
   const imp=fish.importance||"normal";
   const dl=isComp?null:dueLabel(fish.dueDate);
@@ -21,6 +21,9 @@ function BoardCard({fish,tankId,catchFish,toggleFishComplete}){
   const att=fish.attachments||[];
   return(
     <div onClick={()=>catchFish(tankId,fish.id)} className="ni"
+      draggable={!isReadonly}
+      onDragStart={e=>{if(isReadonly){e.preventDefault();return;}e.dataTransfer.setData("text/plain",JSON.stringify({type:"fish",fishId:fish.id,tankId}));e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging");}}
+      onDragEnd={e=>{e.currentTarget.classList.remove("dragging");}}
       style={{...boardCard,opacity:isComp?.6:1}}>
       <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
         <div onClick={e=>{e.stopPropagation();toggleFishComplete(tankId,fish.id);}}
@@ -49,7 +52,7 @@ function BoardCard({fish,tankId,catchFish,toggleFishComplete}){
   );
 }
 
-function ImportanceSection({sectionKey,label,color,fishes,tankId,catchFish,toggleFishComplete}){
+function ImportanceSection({sectionKey,label,color,fishes,tankId,catchFish,toggleFishComplete,isReadonly}){
   const [collapsed,setCollapsed]=useState(false);
   if(fishes.length===0)return null;
   const isCompleted=sectionKey==="completed";
@@ -62,7 +65,7 @@ function ImportanceSection({sectionKey,label,color,fishes,tankId,catchFish,toggl
         {isCompleted&&<span style={{fontSize:8,opacity:.3,marginLeft:"auto"}}>{collapsed?"\u25B6":"\u25BC"}</span>}
       </div>
       {!collapsed&&fishes.map(f=>(
-        <BoardCard key={f.id} fish={f} tankId={tankId} catchFish={catchFish} toggleFishComplete={toggleFishComplete}/>
+        <BoardCard key={f.id} fish={f} tankId={tankId} catchFish={catchFish} toggleFishComplete={toggleFishComplete} isReadonly={isReadonly}/>
       ))}
     </div>
   );
@@ -88,9 +91,11 @@ function QuickAddInput({tankId,addFishToTank}){
   );
 }
 
-function BoardColumn({tank,activeId,setActiveId,catchFish,toggleFishComplete,addFishToTank,cycleSpeed,setShareModal,setDelModal,renameTank,moveTank,tanks,leaveTank}){
+function BoardColumn({tank,activeId,setActiveId,catchFish,toggleFishComplete,addFishToTank,cycleSpeed,setShareModal,setDelModal,renameTank,moveTank,tanks,leaveTank,moveFishToTank,idx,onColDragStart,onColDragOver,onColDrop,colDragOver}){
   const [editName,setEditName]=useState(false);
   const [nameVal,setNameVal]=useState("");
+  const [fishDragOver,setFishDragOver]=useState(false);
+  const dragCountRef=useRef(0);
   const fishes=tank.fishes||[];
   const isReadonly=!!(tank.ownerId&&tank.ownerId!==DEVICE_ID&&(tank.myPermission||"shared")==="readonly");
   const si=tank.speedIdx??2;
@@ -100,12 +105,16 @@ function BoardColumn({tank,activeId,setActiveId,catchFish,toggleFishComplete,add
   const normal=fishes.filter(f=>!f.completed&&(f.importance||"normal")==="normal");
   const completed=fishes.filter(f=>f.completed);
 
-  const idx=tanks.findIndex(t=>t.id===tank.id);
-
   return(
-    <div style={{...boardColumn}} onClick={()=>setActiveId(tank.id)}>
+    <div style={{...boardColumn}} className={colDragOver?"drag-over-col":""} onClick={()=>setActiveId(tank.id)}
+      onDragOver={e=>{e.preventDefault();}}
+      onDrop={e=>{e.preventDefault();try{const d=JSON.parse(e.dataTransfer.getData("text/plain"));if(d.type==="tank-column"&&onColDrop)onColDrop(d.idx,idx);}catch{}}}>
       {/* Column header */}
-      <div style={{display:"flex",alignItems:"center",gap:5,padding:"8px 10px",flexShrink:0,
+      <div draggable
+        onDragStart={e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",JSON.stringify({type:"tank-column",tankId:tank.id,idx}));e.dataTransfer.effectAllowed="move";if(onColDragStart)onColDragStart(idx);}}
+        onDragOver={e=>{e.preventDefault();if(onColDragOver)onColDragOver(idx);}}
+        onDragEnd={e=>{if(onColDragStart)onColDragStart(null);}}
+        style={{display:"flex",alignItems:"center",gap:5,padding:"8px 10px",flexShrink:0,cursor:"grab",
         background:tank.id===activeId?"rgba(77,150,255,.06)":"var(--hvr,rgba(255,255,255,.012))",
         borderBottom:"1px solid var(--brd2,rgba(255,255,255,.025))"}}>
         {!isReadonly&&editName?(
@@ -134,16 +143,24 @@ function BoardColumn({tank,activeId,setActiveId,catchFish,toggleFishComplete,add
         </div>
       </div>
 
-      {/* Card list */}
-      <div style={{flex:1,overflow:"auto",padding:"6px 8px",minHeight:0}}>
+      {/* Card list — drop zone for fish */}
+      <div style={{flex:1,overflow:"auto",padding:"6px 8px",minHeight:0,
+        borderRadius:fishDragOver?4:0,
+        border:fishDragOver?"2px dashed rgba(77,150,255,.4)":"2px dashed transparent",
+        background:fishDragOver?"rgba(77,150,255,.03)":"transparent",
+        transition:"border-color .15s,background .15s"}}
+        onDragOver={e=>{try{e.preventDefault();setFishDragOver(true);}catch{}}}
+        onDragEnter={e=>{dragCountRef.current++;setFishDragOver(true);}}
+        onDragLeave={e=>{dragCountRef.current--;if(dragCountRef.current<=0){dragCountRef.current=0;setFishDragOver(false);}}}
+        onDrop={e=>{e.preventDefault();e.stopPropagation();dragCountRef.current=0;setFishDragOver(false);try{const d=JSON.parse(e.dataTransfer.getData("text/plain"));if(d.type==="fish"&&!isReadonly&&moveFishToTank){moveFishToTank(d.fishId,d.tankId,tank.id);}}catch{}}}>
         <ImportanceSection sectionKey="critical" label={IMP_SECTIONS[0].label} color={IMP_SECTIONS[0].color}
-          fishes={critical} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete}/>
+          fishes={critical} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete} isReadonly={isReadonly}/>
         <ImportanceSection sectionKey="important" label={IMP_SECTIONS[1].label} color={IMP_SECTIONS[1].color}
-          fishes={important} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete}/>
+          fishes={important} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete} isReadonly={isReadonly}/>
         <ImportanceSection sectionKey="normal" label={IMP_SECTIONS[2].label} color={IMP_SECTIONS[2].color}
-          fishes={normal} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete}/>
+          fishes={normal} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete} isReadonly={isReadonly}/>
         <ImportanceSection sectionKey="completed" label={IMP_SECTIONS[3].label} color={IMP_SECTIONS[3].color}
-          fishes={completed} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete}/>
+          fishes={completed} tankId={tank.id} catchFish={catchFish} toggleFishComplete={toggleFishComplete} isReadonly={isReadonly}/>
         {fishes.length===0&&(
           <div style={{textAlign:"center",padding:"24px 8px",opacity:.15,fontSize:10}}>No tasks yet</div>
         )}
@@ -155,14 +172,22 @@ function BoardColumn({tank,activeId,setActiveId,catchFish,toggleFishComplete,add
   );
 }
 
-export default function BoardView({tanks,activeId,setActiveId,catchFish,toggleFishComplete,addFishToTank,openNewTank,cycleSpeed,setShareModal,setDelModal,renameTank,moveTank,MAX_TANKS,leaveTank}){
+export default function BoardView({tanks,activeId,setActiveId,catchFish,toggleFishComplete,addFishToTank,openNewTank,cycleSpeed,setShareModal,setDelModal,renameTank,moveTank,reorderTank,moveFishToTank,MAX_TANKS,leaveTank}){
+  const [colDragIdx,setColDragIdx]=useState(null);
+  const [colDragOverIdx,setColDragOverIdx]=useState(null);
   return(
-    <div style={{flex:1,display:"flex",gap:12,padding:"12px 12px 12px",overflow:"auto",minHeight:0,alignItems:"flex-start"}}>
-      {tanks.map(tank=>(
+    <div style={{flex:1,display:"flex",gap:12,padding:"12px 12px 12px",overflow:"auto",minHeight:0,alignItems:"flex-start"}}
+      onDragEnd={()=>{setColDragIdx(null);setColDragOverIdx(null);}}>
+      {tanks.map((tank,i)=>(
         <BoardColumn key={tank.id} tank={tank} activeId={activeId} setActiveId={setActiveId}
           catchFish={catchFish} toggleFishComplete={toggleFishComplete} addFishToTank={addFishToTank}
           cycleSpeed={cycleSpeed} setShareModal={setShareModal} setDelModal={setDelModal}
-          renameTank={renameTank} moveTank={moveTank} tanks={tanks} leaveTank={leaveTank}/>
+          renameTank={renameTank} moveTank={moveTank} tanks={tanks} leaveTank={leaveTank}
+          moveFishToTank={moveFishToTank} idx={i}
+          colDragOver={colDragOverIdx===i&&colDragIdx!==i}
+          onColDragStart={setColDragIdx}
+          onColDragOver={setColDragOverIdx}
+          onColDrop={(fromIdx,toIdx)=>{if(reorderTank)reorderTank(fromIdx,toIdx);setColDragIdx(null);setColDragOverIdx(null);}}/>
       ))}
       {tanks.length<MAX_TANKS&&(
         <div onClick={openNewTank} className="addc"

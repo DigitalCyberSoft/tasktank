@@ -52,6 +52,7 @@ export default function TaskTankApp(){
   const [devicePairModal,setDevicePairModal]=useState(false);
   const [devPanelOpen,setDevPanelOpen]=useState(false);
   const [viewMode,setViewMode]=useState("tank"); // "tank" | "board"
+  const [gridDragOver,setGridDragOver]=useState(null);
 
   // Ctrl+Shift+D toggles dev panel
   useEffect(()=>{if(!import.meta.env.DEV)return;const h=e=>{if(e.ctrlKey&&e.shiftKey&&e.key==="D"){e.preventDefault();setDevPanelOpen(v=>!v);}};window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);},[]);
@@ -86,7 +87,7 @@ export default function TaskTankApp(){
   const { pR, fE, fB, fL, tE, surfT, flR, initP } = useAnimationLoop(tanks, caught, showGrid, showSingle, effectiveZoom);
 
   // P2P sync hook
-  const { syncStatus, syncedTanks, peerConnectionStatus, fileTransferStatus, shareTank, joinTank, unsyncTank, updatePeerGun, getSyncKeys, requestFileFromPeer } = useSync(tanks, setTanks, initP);
+  const { syncStatus, syncedTanks, peerConnectionStatus, fileTransferStatus, shareTank, joinTank, unsyncTank, updatePeerGun, getSyncKeys, requestFileFromPeer, forceSyncTank } = useSync(tanks, setTanks, initP);
   const { deviceGroup, pairDevice, acceptDevicePair, unpairDevice } = useDeviceGroup(tanks, setTanks, initP, shareTank, joinTank, unsyncTank, getSyncKeys);
   useBroadcastSync(tanks, setTanks, initP);
 
@@ -129,6 +130,8 @@ export default function TaskTankApp(){
   const addTank=(name)=>{if(tanks.length>=MAX_TANKS)return;const id=uid();surfT.current[id]=200+Math.random()*280;const t={id,name,fishes:[],speedIdx:2,ownerId:DEVICE_ID,peers:[]};setTanks(p=>[...p,t]);setActiveId(id);log("tank.add",{tankId:id,name:t.name});};
   const confirmDelete=()=>{if(!delModal)return;const tid=delModal.tankId;const tank=tanks.find(t=>t.id===tid);if(tank)(tank.fishes||[]).forEach(f=>{delete pR.current[f.id];delete fE.current[f.id];delete fB.current[f.id];delete fL.current[f.id];});delete tE.current[tid];delete surfT.current[tid];if(caught?.tankId===tid)setCaught(null);if(nukeId===tid){setNukeId(null);setKeepers(new Set());}deleteFilesForTank(tid).catch(()=>{});setTanks(p=>{const nx=p.filter(t=>t.id!==tid);if(activeId===tid)setActiveId(nx[0]?.id||null);return nx;});log("tank.delete",{tankId:tid});setDelModal(null);if(tanks.length<=2&&viewZoom>1)setViewZoom(0);};
   const moveTank=(tid,dir)=>{setTanks(p=>{const i=p.findIndex(t=>t.id===tid);const ni=clamp(i+dir,0,p.length-1);if(i===ni)return p;const a=[...p];[a[i],a[ni]]=[a[ni],a[i]];log("tank.reorder",{tankId:tid,from:i,to:ni});return a;});};
+  const reorderTank=(fromIdx,toIdx)=>{if(fromIdx===toIdx)return;setTanks(p=>{const a=[...p];const[moved]=a.splice(fromIdx,1);a.splice(toIdx,0,moved);log("tank.reorder",{tankId:moved.id,from:fromIdx,to:toIdx});return a;});};
+  const moveFishToTank=(fishId,fromTankId,toTankId)=>{if(fromTankId===toTankId)return;setTanks(p=>{const src=p.find(t=>t.id===fromTankId);if(!src)return p;const fish=(src.fishes||[]).find(f=>f.id===fishId);if(!fish)return p;return p.map(t=>{if(t.id===fromTankId)return{...t,fishes:t.fishes.filter(f=>f.id!==fishId)};if(t.id===toTankId)return{...t,fishes:[...(t.fishes||[]),fish]};return t;});});log("fish.move",{fishId,fromTankId,toTankId});};
   const renameTank=(tid,name)=>{if(!name.trim())return;setTanks(p=>p.map(t=>t.id===tid?{...t,name:name.trim()}:t));log("tank.rename",{tankId:tid,name:name.trim()});};
   const saveTankName=()=>{if(etName.trim()&&etId)renameTank(etId,etName);setEtId(null);};
   const saveHeaderName=()=>{if(headerName.trim()&&activeId)renameTank(activeId,headerName);setHeaderEdit(false);};
@@ -319,6 +322,8 @@ export default function TaskTankApp(){
         .tcard{transition:border-color .2s,box-shadow .2s;cursor:pointer}
         .tcard:hover{box-shadow:0 0 16px rgba(77,150,255,.05)}
         .addc{transition:border-color .2s,background .2s}.addc:hover{border-color:rgba(77,150,255,.25)!important;background:rgba(77,150,255,.025)!important}
+        .dragging{opacity:.4!important}
+        .drag-over-col{border-color:rgba(77,150,255,.4)!important;background:rgba(77,150,255,.03)!important}
         *{-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--brd,rgba(255,255,255,.06)) transparent}
         ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--brd,rgba(255,255,255,.08));border-radius:2px}
       `}</style>
@@ -344,14 +349,19 @@ export default function TaskTankApp(){
         <BoardView tanks={tanks} activeId={activeId} setActiveId={setActiveId} catchFish={catchFish}
           toggleFishComplete={toggleFishComplete} addFishToTank={addFishToTank} openNewTank={openNewTank}
           cycleSpeed={cycleSpeed} setShareModal={setShareModal} setDelModal={setDelModal}
-          renameTank={renameTank} moveTank={moveTank} MAX_TANKS={MAX_TANKS} leaveTank={leaveTank}/>
+          renameTank={renameTank} moveTank={moveTank} reorderTank={reorderTank} moveFishToTank={moveFishToTank}
+          MAX_TANKS={MAX_TANKS} leaveTank={leaveTank}/>
       ):showGrid?(
         /* ── DESKTOP GRID ── */
         <div style={{flex:1,display:"grid",gridTemplateColumns:`repeat(${grid.c},1fr)`,gridTemplateRows:`repeat(${grid.r},1fr)`,gap:5,padding:5,overflow:"hidden",minHeight:0,position:"relative",zIndex:1}}>
           {tanks.map((tank,i)=>{
             const isAct=tank.id===activeId;const si=tank.speedIdx??2;
             const cardRO=!!(tank.ownerId&&tank.ownerId!==DEVICE_ID&&(tank.myPermission||"shared")==="readonly");
-            return(<div key={tank.id} className="tcard" onClick={()=>setActiveId(tank.id)}
+            return(<div key={tank.id} className={`tcard${gridDragOver===i?" drag-over-col":""}`} onClick={()=>setActiveId(tank.id)}
+              draggable onDragStart={e=>{e.dataTransfer.setData("text/plain",JSON.stringify({type:"tank",tankId:tank.id,idx:i}));e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging");}}
+              onDragEnd={e=>{e.currentTarget.classList.remove("dragging");setGridDragOver(null);}}
+              onDragOver={e=>{try{const raw=e.dataTransfer.types.includes("text/plain");if(raw){e.preventDefault();setGridDragOver(i);}}catch{}}}
+              onDrop={e=>{e.preventDefault();setGridDragOver(null);try{const d=JSON.parse(e.dataTransfer.getData("text/plain"));if(d.type==="tank")reorderTank(d.idx,i);}catch{}}}
               style={{display:"flex",flexDirection:"column",borderRadius:8,border:`1px solid ${isAct?"rgba(77,150,255,.3)":"var(--brd2,rgba(255,255,255,.03))"}`,boxShadow:isAct?"0 0 14px rgba(77,150,255,.06)":"none",overflow:"hidden",minHeight:0,background:"var(--card,rgba(6,10,20,.6))"}}>
               <div style={{display:"flex",alignItems:"center",gap:5,padding:"5px 8px",flexShrink:0,background:isAct?"rgba(77,150,255,.06)":"var(--hvr,rgba(255,255,255,.012))",borderBottom:"1px solid var(--brd2,rgba(255,255,255,.025))"}}>
                 <button onClick={e=>{e.stopPropagation();moveTank(tank.id,-1);}} style={{...gridCardBtn,opacity:i===0?.15:.5}}>{"\u25C0"}</button>
@@ -487,7 +497,8 @@ export default function TaskTankApp(){
       {/* ══ SHARE MODAL ══ */}
       <ShareModal shareModal={shareModal} setShareModal={setShareModal} tanks={tanks}
         syncStatus={syncStatus} syncedTanks={syncedTanks} generateShareCode={generateShareCode} removePeer={removePeer}
-        leaveTank={leaveTank} updatePeerPermission={updatePeerPermission} peerConnectionStatus={peerConnectionStatus}/>
+        leaveTank={leaveTank} updatePeerPermission={updatePeerPermission} peerConnectionStatus={peerConnectionStatus}
+        forceSyncTank={forceSyncTank}/>
 
       {/* ══ JOIN MODAL ══ */}
       <JoinModal joinModal={joinModal} setJoinModal={setJoinModal} parseShareCode={parseShareCode}
