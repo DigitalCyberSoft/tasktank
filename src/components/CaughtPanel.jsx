@@ -89,6 +89,7 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
   const removeAttach=aid=>{updateCaughtFish(f=>{log("fish.attach.remove",{fishId:f.id,attachId:aid});return{...f,attachments:(f.attachments||[]).filter(a=>a.id!==aid)};});};
 
   const saveDesc=()=>{updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,description:descVal});return{...f,description:descVal};});setDescEdit(false);};
+  const saveTask=()=>{if(editVal.trim()){updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,task:editVal.trim()});return{...f,task:editVal.trim()};});}setEditField(null);};
 
   // Sidebar content (desktop: right column, mobile: inline)
   const sidebarContent=(<>
@@ -298,10 +299,11 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
       {/* Fish icon + title */}
       <div style={{display:"flex",alignItems:"center",gap:10,margin:"8px 0 10px"}}>
         <div style={{filter:`drop-shadow(0 0 6px ${cData.color}44)${isComp?" grayscale(.5)":""}`,flexShrink:0}}><FishSVG color={cData.color} size={36}/></div>
-        {!isReadonly&&editField==="task"?(<div style={{flex:1,display:"flex",gap:6}}>
+        {!isReadonly&&editField==="task"?(<div style={{flex:1}}>
           <input autoFocus value={editVal} onChange={e=>setEditVal(e.target.value)}
-            onKeyDown={e=>{if(e.key==="Enter"&&editVal.trim()){updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,task:editVal.trim()});return{...f,task:editVal.trim()};});setEditField(null);}if(e.key==="Escape")setEditField(null);}}
-            style={inputStyle}/><button onClick={()=>{if(editVal.trim()){updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,task:editVal.trim()});return{...f,task:editVal.trim()};});setEditField(null);}}} style={smBtnAlt}>OK</button></div>
+            onKeyDown={e=>{if(e.key==="Enter")saveTask();if(e.key==="Escape")setEditField(null);}}
+            onBlur={saveTask}
+            style={inputStyle}/></div>
         ):(<div onClick={()=>{if(!isReadonly){setEditField("task");setEditVal(cData.task);}}} style={{flex:1,fontSize:14,lineHeight:1.4,wordBreak:"break-word",color:isComp?"#7a9a82":"var(--tx,#eef1f5)",cursor:isReadonly?"default":"text",textDecoration:isComp?"line-through":"none"}}>
           {cData.task} {!isReadonly&&<span style={{fontSize:9,opacity:.2}}>{"\u270F"}</span>}</div>)}
       </div>
@@ -317,10 +319,11 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
       {/* Fish icon + title */}
       <div style={{display:"flex",alignItems:"center",gap:10,margin:"4px 0 12px"}}>
         <div style={{filter:`drop-shadow(0 0 6px ${cData.color}44)${isComp?" grayscale(.5)":""}`,flexShrink:0}}><FishSVG color={cData.color} size={40}/></div>
-        {!isReadonly&&editField==="task"?(<div style={{flex:1,display:"flex",gap:6}}>
+        {!isReadonly&&editField==="task"?(<div style={{flex:1}}>
           <input autoFocus value={editVal} onChange={e=>setEditVal(e.target.value)}
-            onKeyDown={e=>{if(e.key==="Enter"&&editVal.trim()){updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,task:editVal.trim()});return{...f,task:editVal.trim()};});setEditField(null);}if(e.key==="Escape")setEditField(null);}}
-            style={inputStyle}/><button onClick={()=>{if(editVal.trim()){updateCaughtFish(f=>{log("fish.edit",{fishId:f.id,task:editVal.trim()});return{...f,task:editVal.trim()};});setEditField(null);}}} style={smBtnAlt}>OK</button></div>
+            onKeyDown={e=>{if(e.key==="Enter")saveTask();if(e.key==="Escape")setEditField(null);}}
+            onBlur={saveTask}
+            style={inputStyle}/></div>
         ):(<div onClick={()=>{if(!isReadonly){setEditField("task");setEditVal(cData.task);}}} style={{flex:1,fontSize:16,lineHeight:1.4,wordBreak:"break-word",color:isComp?"#7a9a82":"var(--tx,#eef1f5)",cursor:isReadonly?"default":"text",textDecoration:isComp?"line-through":"none"}}>
           {cData.task} {!isReadonly&&<span style={{fontSize:9,opacity:.2}}>{"\u270F"}</span>}</div>)}
       </div>

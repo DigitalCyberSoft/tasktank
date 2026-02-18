@@ -202,6 +202,27 @@ export async function subscribeTank(syncId, encKey, onChange, relays = NOSTR_REL
   return () => sub.close();
 }
 
+// ── Relay verification query ──
+
+export async function queryTankEvents(syncId, encKey, relays = NOSTR_RELAYS) {
+  const { pubkey } = await deriveKeypair(encKey);
+  const p = initPool();
+  const events = await p.querySync(relays, { kinds: [30078], authors: [pubkey] });
+  let hasMeta = false;
+  const fishIds = new Set();
+  for (const event of events) {
+    const dTag = event.tags.find(t => t[0] === "d")?.[1];
+    if (!dTag || !dTag.startsWith(syncId)) continue;
+    if (dTag === `${syncId}:m`) {
+      hasMeta = true;
+    } else if (dTag.startsWith(`${syncId}:f:`)) {
+      const fishId = dTag.slice(syncId.length + 3);
+      fishIds.add(fishId);
+    }
+  }
+  return { hasMeta, fishIds };
+}
+
 // ── Ephemeral Events (WebRTC signaling) ──
 
 export async function publishEphemeral(kind, encKey, data, relays = NOSTR_RELAYS) {

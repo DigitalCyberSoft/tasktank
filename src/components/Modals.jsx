@@ -239,7 +239,7 @@ export function PurgeOverlay({ nukeId, nukeTank, keepers, toggleK, doPurge, setN
 // ══════════════════════════════════════════════════════════════
 // SHARE MODAL — sharePerm state is internal
 // ══════════════════════════════════════════════════════════════
-export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, syncedTanks, generateShareCode, removePeer, leaveTank, updatePeerPermission, peerConnectionStatus }) {
+export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, syncedTanks, generateShareCode, removePeer, leaveTank, updatePeerPermission, peerConnectionStatus, forceSyncTank }) {
   const [sharePerm,setSharePerm]=useState("shared");
   const [code,setCode]=useState("");
   const [loading,setLoading]=useState(false);
@@ -247,6 +247,10 @@ export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, synce
   const [linkFlash,setLinkFlash]=useState(false);
   const [recipientName,setRecipientName]=useState("");
   const [directConn,setDirectConn]=useState(true);
+  const [syncState,setSyncState]=useState("idle"); // idle | syncing | done | partial
+  const [syncProgress,setSyncProgress]=useState({cur:0,total:0});
+  const [syncResult,setSyncResult]=useState(null);
+  const syncFadeTimer=useRef(null);
 
   // Generate code when modal opens or perm/recipient/directConn changes
   const prevRef=useRef({shareModal:null,sharePerm:null,recipientName:null,directConn:null});
@@ -288,8 +292,21 @@ export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, synce
         {/* Sync status */}
         <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:14,padding:"8px 10px",borderRadius:6,background:syncStatus==="connected"?"rgba(46,213,115,.06)":"var(--inp,rgba(255,255,255,.02))",border:`1px solid ${syncStatus==="connected"?"rgba(46,213,115,.12)":"var(--brd,rgba(255,255,255,.04))"}`}}>
           <span style={{fontSize:14}}>{syncStatus==="connected"?"\u26A1":"\u25CB"}</span>
-          <div><div style={{fontSize:9,fontWeight:600,color:syncStatus==="connected"?"#2ED573":"var(--tx2,#888)"}}>{syncStatus==="connected"?"P2P Sync Active":"P2P Sync Offline"}</div>
+          <div style={{flex:1}}><div style={{fontSize:9,fontWeight:600,color:syncStatus==="connected"?"#2ED573":"var(--tx2,#888)"}}>{syncStatus==="connected"?"P2P Sync Active":"P2P Sync Offline"}</div>
           <div style={{fontSize:8,opacity:.35,marginTop:1}}>{syncStatus==="connected"?(isSynced?"This tank is syncing via Nostr relays":"Share to start syncing"):"Relay servers unreachable — will retry"}</div></div>
+          {isSynced&&syncState==="idle"&&<button onClick={async()=>{
+            if(!forceSyncTank)return;
+            setSyncState("syncing");setSyncProgress({cur:0,total:0});setSyncResult(null);
+            if(syncFadeTimer.current){clearTimeout(syncFadeTimer.current);syncFadeTimer.current=null;}
+            try{
+              const res=await forceSyncTank(shareModal,(cur,total)=>setSyncProgress({cur,total}));
+              setSyncResult(res);setSyncState(res.missing.length>0?"partial":"done");
+              if(res.missing.length===0){syncFadeTimer.current=setTimeout(()=>setSyncState("idle"),5000);}
+            }catch{setSyncState("idle");}
+          }} style={{padding:"4px 10px",fontSize:8,fontFamily:"inherit",cursor:"pointer",background:"rgba(77,150,255,.1)",border:"1px solid rgba(77,150,255,.25)",borderRadius:5,color:"#7bb8ff",fontWeight:600,flexShrink:0,letterSpacing:.5}}>Sync Now</button>}
+          {syncState==="syncing"&&<span style={{fontSize:8,color:"#7bb8ff",flexShrink:0,fontWeight:600}}>{syncProgress.total>0?`${syncProgress.cur}/${syncProgress.total}`:"\u2026"}</span>}
+          {syncState==="done"&&<span onClick={()=>setSyncState("idle")} style={{fontSize:8,color:"#2ED573",flexShrink:0,fontWeight:600,cursor:"pointer"}}>{"\u2713"} Verified</span>}
+          {syncState==="partial"&&<span onClick={()=>setSyncState("idle")} style={{fontSize:8,color:"#FFD93D",flexShrink:0,fontWeight:600,cursor:"pointer"}}>{"\u26A0"} {syncResult?.missing?.length} missing</span>}
         </div>
 
         {/* Permission selector */}

@@ -19,6 +19,7 @@ import {
   testRelays,
   loadCachedRelays,
   ensureRelays,
+  queryTankEvents,
 } from "../sync/sync.js";
 import { PeerManager } from "../sync/webrtc.js";
 import { subscribeSignaling, startHeartbeatInterval } from "../sync/signaling.js";
@@ -647,5 +648,55 @@ export default function useSync(tanks, setTanks, initP) {
     }
   }, []);
 
-  return { syncStatus, syncedTanks, peerConnectionStatus, fileTransferStatus, shareTank, joinTank, unsyncTank, updatePeerGun, getSyncKeys, requestFileFromPeer };
+  const forceSyncTank = useCallback(async (tankId, onProgress) => {
+    const keys = syncKeysRef.current;
+    const sk = keys[tankId];
+    if (!sk) return { total: 0, pushed: 0, verified: 0, missing: [] };
+    const { syncId, encKey } = sk;
+    const relays = getRelays(sk);
+    const tank = tanksRef.current.find(t => t.id === tankId);
+    if (!tank) return { total: 0, pushed: 0, verified: 0, missing: [] };
+
+    const fishes = tank.fishes || [];
+    const total = fishes.length;
+    let pushed = 0;
+
+    // Push metadata
+    await pushTankMeta(syncId, encKey, { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId }, relays);
+
+    // Push each fish
+    for (let i = 0; i < fishes.length; i++) {
+      const fish = fishes[i];
+      const syncData = (fish.attachments?.some(a => a.hasLocalBlob))
+        ? { ...fish, attachments: fish.attachments.map(a => a.hasLocalBlob ? { ...a, hasLocalBlob: false } : a) }
+        : fish;
+      await pushFish(syncId, encKey, fish.id, syncData, relays);
+      pushed++;
+      if (onProgress) onProgress(i + 1, total);
+    }
+
+    // Send all fish via WebRTC to connected peers
+    const pm = peerManagerRef.current;
+    if (pm) {
+      const tankPeers = (tank.peers || []).filter(p => p.deviceId !== DEVICE_ID);
+      for (const peer of tankPeers) {
+        if (pm.isConnected(peer.deviceId)) {
+          pm.sendMessage(peer.deviceId, tank.id, { type: "meta", data: { name: tank.name, speedIdx: tank.speedIdx, ownerId: tank.ownerId } });
+          for (const fish of fishes) {
+            const syncData = (fish.attachments?.some(a => a.hasLocalBlob))
+              ? { ...fish, attachments: fish.attachments.map(a => a.hasLocalBlob ? { ...a, hasLocalBlob: false } : a) }
+              : fish;
+            pm.sendMessage(peer.deviceId, tank.id, { type: "fish.upsert", fishId: fish.id, data: syncData });
+          }
+        }
+      }
+    }
+
+    // Verify what relays have
+    const result = await queryTankEvents(syncId, encKey, relays);
+    const missing = fishes.filter(f => !result.fishIds.has(f.id)).map(f => f.id);
+    return { total, pushed, verified: result.fishIds.size, missing };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { syncStatus, syncedTanks, peerConnectionStatus, fileTransferStatus, shareTank, joinTank, unsyncTank, updatePeerGun, getSyncKeys, requestFileFromPeer, forceSyncTank };
 }
