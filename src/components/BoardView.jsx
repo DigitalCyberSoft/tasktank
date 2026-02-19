@@ -79,7 +79,7 @@ function QuickAddInput({tankId,addFishToTank}){
       <div style={{display:"flex",gap:4}}>
         <input value={val} onChange={e=>setVal(e.target.value)}
           onKeyDown={e=>{if(e.key==="Enter")submit();}}
-          placeholder="+ Add a task\u2026"
+          placeholder="+ Add a task…"
           style={{flex:1,padding:"7px 8px",background:"var(--inp,rgba(255,255,255,.035))",
             border:"1px solid var(--brd,rgba(255,255,255,.06))",borderRadius:5,
             color:"var(--tx,#d0d8e4)",fontSize:11,fontFamily:"inherit",minWidth:0}}/>

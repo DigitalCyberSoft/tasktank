@@ -212,7 +212,7 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
         <span style={{flex:1,fontSize:11,textDecoration:c.done?"line-through":"none",opacity:c.done?.35:.8,wordBreak:"break-word"}}>{c.text}</span>
         {!isReadonly&&<button onClick={()=>removeCheck(c.id)} style={{...iconBtn,fontSize:9,padding:"2px 5px",opacity:.3}}>{"\u2715"}</button>}</div>))}
       {!isReadonly&&(addMode==="check"?(<div style={{display:"flex",gap:5,marginTop:6}}>
-        <input autoFocus placeholder="Item\u2026" value={addVals.check||""} onChange={e=>setAddVals(p=>({...p,check:e.target.value}))}
+        <input autoFocus placeholder="Item…" value={addVals.check||""} onChange={e=>setAddVals(p=>({...p,check:e.target.value}))}
           onKeyDown={e=>{if(e.key==="Enter"){addCheck(addVals.check||"");setAddVals(p=>({...p,check:""}));}if(e.key==="Escape")setAddMode(null);}} style={inputStyle}/>
         <button onClick={()=>{addCheck(addVals.check||"");setAddVals(p=>({...p,check:""}));}} style={smBtnAlt}>+</button></div>
       ):(<button onClick={()=>{setAddMode("check");setAddVals(p=>({...p,check:""}));}} style={addItemBtn}>+ Add item</button>))}
@@ -225,7 +225,7 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
         <a href={l.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{flex:1,fontSize:10,color:"#4D96FF",textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",cursor:"pointer"}}>{l.label||l.url}</a>
         {!isReadonly&&<button onClick={()=>removeLink(l.id)} style={{...iconBtn,fontSize:9,padding:"2px 5px",opacity:.3}}>{"\u2715"}</button>}</div>))}
       {!isReadonly&&(addMode==="link"?(<div style={{display:"flex",flexDirection:"column",gap:4,marginTop:6}}>
-        <input autoFocus placeholder="URL\u2026" value={addVals.linkUrl||""} onChange={e=>setAddVals(p=>({...p,linkUrl:e.target.value}))} onKeyDown={e=>{if(e.key==="Escape")setAddMode(null);}} style={inputStyle}/>
+        <input autoFocus placeholder="URL…" value={addVals.linkUrl||""} onChange={e=>setAddVals(p=>({...p,linkUrl:e.target.value}))} onKeyDown={e=>{if(e.key==="Escape")setAddMode(null);}} style={inputStyle}/>
         <div style={{display:"flex",gap:4}}>
           <input placeholder="Label (optional)" value={addVals.linkLabel||""} onChange={e=>setAddVals(p=>({...p,linkLabel:e.target.value}))}
             onKeyDown={e=>{if(e.key==="Enter"){addLink(addVals.linkUrl||"",addVals.linkLabel);setAddVals(p=>({...p,linkUrl:"",linkLabel:""}));setAddMode(null);}}} style={inputStyle}/>
@@ -284,7 +284,7 @@ function CaughtContent({ cData, fishActions, isReadonly, fileTransferStatus, onA
         </div>);})}
 
       {!isReadonly&&(addMode==="attach"?(<div style={{display:"flex",flexDirection:"column",gap:4,marginTop:6}}>
-        <input autoFocus placeholder="Name\u2026" value={addVals.attName||""} onChange={e=>setAddVals(p=>({...p,attName:e.target.value}))} onKeyDown={e=>{if(e.key==="Escape")setAddMode(null);}} style={inputStyle}/>
+        <input autoFocus placeholder="Name…" value={addVals.attName||""} onChange={e=>setAddVals(p=>({...p,attName:e.target.value}))} onKeyDown={e=>{if(e.key==="Escape")setAddMode(null);}} style={inputStyle}/>
         <div style={{display:"flex",gap:4}}>
           <input placeholder="Link (optional)" value={addVals.attUrl||""} onChange={e=>setAddVals(p=>({...p,attUrl:e.target.value}))}
             onKeyDown={e=>{if(e.key==="Enter"){addAttach(addVals.attName||"",addVals.attUrl);setAddVals({});setAddMode(null);}}} style={inputStyle}/>

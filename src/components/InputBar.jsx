@@ -6,7 +6,7 @@ export function DesktopInputBar({ input, setInput, addFish, actTank, newImp, set
     <div style={{padding:"8px 12px",background:"var(--bar,rgba(5,9,18,.96))",borderTop:"1px solid var(--brd2,rgba(255,255,255,.03))",zIndex:15,flexShrink:0}}>
       <div style={{display:"flex",gap:8}}>
         <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addFish()}
-          placeholder={actTank?`Add fish to ${actTank.name}\u2026`:"Select a tank\u2026"}
+          placeholder={actTank?`Add fish to ${actTank.name}…`:"Select a tank…"}
           style={{flex:1,padding:"9px 14px",background:"var(--inp,rgba(255,255,255,.035))",border:"1px solid var(--brd,rgba(255,255,255,.06))",borderRadius:7,color:"var(--tx,#d0d8e4)",fontSize:14,fontFamily:"inherit"}}/>
         <button onClick={addFish} style={{padding:"9px 18px",background:"linear-gradient(135deg,#4D96FF,#6BCB77)",border:"none",borderRadius:7,color:"#fff",fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:"inherit",letterSpacing:1}}>+ FISH</button>
         <button onClick={()=>setBulkModal(true)} title="Bulk add (paste list)" style={{padding:"9px 12px",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid var(--brd,rgba(255,255,255,.08))",borderRadius:7,color:"var(--tx2,#8898aa)",fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>{"\u2630"}</button>
@@ -31,7 +31,7 @@ export function MobileInputBar({ input, setInput, addFish, actTank, newImp, setN
     <div style={{background:"var(--bar,rgba(5,9,18,.96))",borderTop:"1px solid var(--brd2,rgba(255,255,255,.03))",padding:"6px 10px calc(8px + env(safe-area-inset-bottom, 0px))",flexShrink:0,zIndex:15}}>
       <div style={{display:"flex",gap:6,marginBottom:4}}>
         <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addFish()}
-          placeholder={actTank?`Add to ${actTank.name}\u2026`:"Select a tank\u2026"}
+          placeholder={actTank?`Add to ${actTank.name}…`:"Select a tank…"}
           style={{flex:1,padding:"8px 12px",background:"var(--inp,rgba(255,255,255,.035))",border:"1px solid var(--brd,rgba(255,255,255,.06))",borderRadius:8,color:"var(--tx,#d0d8e4)",fontSize:12,fontFamily:"inherit"}}/>
         <button onClick={addFish} style={{padding:"8px 14px",background:"linear-gradient(135deg,#4D96FF,#6BCB77)",border:"none",borderRadius:8,color:"#fff",fontWeight:700,fontSize:10,cursor:"pointer",fontFamily:"inherit",letterSpacing:1}}>+</button>
         <button onClick={()=>setBulkModal(true)} title="Bulk add" style={{padding:"8px 10px",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid var(--brd,rgba(255,255,255,.08))",borderRadius:8,color:"var(--tx2,#8898aa)",fontSize:10,cursor:"pointer",fontFamily:"inherit"}}>{"\u2630"}</button>

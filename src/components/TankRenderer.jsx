@@ -31,7 +31,7 @@ export default function TankRenderer({ tank, caught, showSingle, effectiveZoom, 
             maxWidth:showSingle?200:160,textShadow:"0 1px 5px rgba(0,0,0,.95)",pointerEvents:"none",
             letterSpacing:.3,background:"rgba(0,0,0,.4)",padding:"2px 6px",borderRadius:4,transformOrigin:"center top",
             textDecoration:fc?"line-through":"none"}}>
-            {fish.task.length>truncLen?fish.task.slice(0,truncLen-2)+"\u2026":fish.task}
+            {fish.task.length>truncLen?fish.task.slice(0,truncLen-2)+"…":fish.task}
             {fish.duration&&<span style={{display:"block",fontSize:showSingle?7:8,opacity:.55,marginTop:1,color:"#7bb8ff",letterSpacing:.5}}>{"\u23F1"}{durLabel(fish.duration)}</span>}
           </div></div>);
       })}

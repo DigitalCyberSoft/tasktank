@@ -40,7 +40,7 @@ export function NewTankModal({ newTankModal, setNewTankModal, onCreateTank }) {
       <div style={{fontSize:12,fontWeight:700,textAlign:"center",color:"#4D96FF",letterSpacing:2,marginBottom:6}}>NEW TANK</div>
       <div style={{fontSize:10,textAlign:"center",opacity:.5,marginBottom:14,lineHeight:1.6}}>Give your new tank a name.</div>
       <input autoFocus value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")doCreate();}}
-        placeholder="Tank name\u2026"
+        placeholder="Tank name…"
         style={{width:"100%",padding:"10px 12px",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid rgba(77,150,255,.15)",borderRadius:8,color:"var(--tx,#d0d8e4)",fontSize:12,fontFamily:"inherit",boxSizing:"border-box",marginBottom:14}}/>
       <div style={{display:"flex",gap:8}}>
         <button onClick={close} style={{flex:1,padding:"10px 0",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid var(--brd,rgba(255,255,255,.08))",borderRadius:8,color:"var(--tx2,#a8b4c0)",cursor:"pointer",fontSize:11,fontFamily:"inherit"}}>Cancel</button>
@@ -304,7 +304,7 @@ export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, synce
               if(res.missing.length===0){syncFadeTimer.current=setTimeout(()=>setSyncState("idle"),5000);}
             }catch{setSyncState("idle");}
           }} style={{padding:"4px 10px",fontSize:8,fontFamily:"inherit",cursor:"pointer",background:"rgba(77,150,255,.1)",border:"1px solid rgba(77,150,255,.25)",borderRadius:5,color:"#7bb8ff",fontWeight:600,flexShrink:0,letterSpacing:.5}}>Sync Now</button>}
-          {syncState==="syncing"&&<span style={{fontSize:8,color:"#7bb8ff",flexShrink:0,fontWeight:600}}>{syncProgress.total>0?`${syncProgress.cur}/${syncProgress.total}`:"\u2026"}</span>}
+          {syncState==="syncing"&&<span style={{fontSize:8,color:"#7bb8ff",flexShrink:0,fontWeight:600}}>{syncProgress.total>0?`${syncProgress.cur}/${syncProgress.total}`:"…"}</span>}
           {syncState==="done"&&<span onClick={()=>setSyncState("idle")} style={{fontSize:8,color:"#2ED573",flexShrink:0,fontWeight:600,cursor:"pointer"}}>{"\u2713"} Verified</span>}
           {syncState==="partial"&&<span onClick={()=>setSyncState("idle")} style={{fontSize:8,color:"#FFD93D",flexShrink:0,fontWeight:600,cursor:"pointer"}}>{"\u26A0"} {syncResult?.missing?.length} missing</span>}
         </div>
@@ -319,7 +319,7 @@ export function ShareModal({ shareModal, setShareModal, tanks, syncStatus, synce
 
         {/* Recipient name */}
         {isOwner&&<><div style={{fontSize:9,opacity:.35,letterSpacing:1.5,marginBottom:6,fontWeight:600}}>FOR (OPTIONAL)</div>
-        <input value={recipientName} onChange={e=>setRecipientName(e.target.value)} placeholder="Recipient name\u2026"
+        <input value={recipientName} onChange={e=>setRecipientName(e.target.value)} placeholder="Recipient name…"
           style={{width:"100%",padding:"8px 10px",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid rgba(77,150,255,.08)",borderRadius:6,color:"var(--tx,#d0d8e4)",fontSize:10,fontFamily:"inherit",boxSizing:"border-box",marginBottom:12}}/>
         </>}
 
@@ -475,7 +475,7 @@ export function JoinModal({ joinModal, setJoinModal, parseShareCode, acceptPair,
       )}
 
       <div style={{fontSize:8,opacity:.25,letterSpacing:1,marginBottom:6,fontWeight:600}}>OR PASTE CODE</div>
-      <textarea value={joinCode} onChange={e=>{setJoinCode(e.target.value);setJoinError("");}} placeholder="Paste pairing code here\u2026" rows={3}
+      <textarea value={joinCode} onChange={e=>{setJoinCode(e.target.value);setJoinError("");}} placeholder="Paste pairing code here…" rows={3}
         style={{width:"100%",padding:"10px 12px",background:"var(--inp,rgba(255,255,255,.04))",border:"1px solid rgba(77,150,255,.12)",borderRadius:8,color:"var(--tx,#d0d8e4)",fontSize:10,fontFamily:"monospace",resize:"vertical",boxSizing:"border-box"}}/>
       {joinError&&<div style={{fontSize:9,color:"#FF4757",marginTop:6}}>{"\u26A0"} {joinError}</div>}
       {joinCode.trim().length>10&&!joinError&&(()=>{const parsed=parseShareCode(joinCode);
